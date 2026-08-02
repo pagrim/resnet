@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+
+version: '3'
+
+tasks:
+  default:
+    desc: List all tasks
+    cmds:
+      - task --list-all
+
+  start-dev:
+    desc: Start local FastAPI server
+    dir: src
+    cmds:
+      - uv run fastapi dev
+
+  send-local-request:
+    desc: Send a local inference request to dev server. Usage IMG_URL=https://www.myimg.com task send-request
+    cmds:
+      - >
+        curl -X POST
+        -H "Content-Type: application/json"
+        localhost:8000/predict
+        -d '{"image_url":"{{.IMG_URL}}"}'
