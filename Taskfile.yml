@@ -22,3 +22,8 @@ tasks:
         -H "Content-Type: application/json"
         localhost:8000/predict
         -d '{"image_url":"{{.IMG_URL}}"}'
+
+  test:
+    desc: Run tests for core code
+    cmds:
+      - uv run pytest
