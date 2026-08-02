@@ -23,6 +23,11 @@ tasks:
         localhost:8000/predict
         -d '{"image_url":"{{.IMG_URL}}"}'
 
+  install-precommit-hooks:
+    desc: Install pre-commit hooks for linting and formatting
+    cmds:
+      - uv run pre-commit install
+
   test:
     desc: Run tests for core code
     cmds:
