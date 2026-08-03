@@ -1,4 +1,5 @@
 import logging
+import os
 from contextlib import asynccontextmanager
 
 import torch
@@ -17,6 +18,7 @@ logging.basicConfig(
 
 
 def load_model():
+    torch.hub.set_dir(os.environ["TORCH_HUB_DIR"])
     model = torch.hub.load(
         repo_or_dir="pytorch/vision",
         model="resnet18",

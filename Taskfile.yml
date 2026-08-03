@@ -9,6 +9,8 @@ tasks:
       - task --list-all
 
   start-dev:
+    env:
+      TORCH_HUB_DIR: src/torch_models
     desc: Start local FastAPI server
     dir: src
     cmds:
@@ -32,3 +34,13 @@ tasks:
     desc: Run tests for core code
     cmds:
       - uv run pytest
+
+  docker-build:
+    desc: Build local docker image
+    cmds:
+      - docker build -t resnet-inference:local .
+
+  docker-serve:
+    desc: Serve docker image locally
+    cmds:
+      - docker run -p 8000:8000 -e TORCH_HUB_DIR=/app/src/torch_models -t resnet-inference:latest
