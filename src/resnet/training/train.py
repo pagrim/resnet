@@ -12,12 +12,13 @@ logging.basicConfig(
     format="%(asctime)s [%(name)s] %(levelname)s: %(message)s",
 )
 
-NUM_CLASSES = 10
+TRAINERS = {"cifar": CifarTrainer}
 
 
 def main():
     args = parse_args()
-    trainer = CifarTrainer(
+    trainer_cls = TRAINERS[args.trainer]
+    trainer = trainer_cls(
         epochs=args.epochs,
         learning_rate=args.learning_rate,
         seed=args.seed,
@@ -26,7 +27,7 @@ def main():
     train_loader, valid_loader = trainer.load_data()
 
     model = models.resnet18(weights=None)
-    model.fc = nn.Linear(model.fc.in_features, NUM_CLASSES)
+    model.fc = nn.Linear(model.fc.in_features, trainer.NUM_CLASSES)
     model = model.to(trainer.device)
 
     optimizer = optim.SGD(model.parameters(), lr=trainer.learning_rate)

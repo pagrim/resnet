@@ -66,6 +66,8 @@ class Trainer:
 
 
 class CifarTrainer(Trainer):
+    NUM_CLASSES = 10
+
     def load_data(self, data_dir: str = "data") -> tuple[DataLoader, DataLoader]:
         train_dataset = datasets.CIFAR10(
             root=data_dir, train=True, download=True, transform=ToTensor()
