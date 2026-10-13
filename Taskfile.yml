@@ -44,3 +44,8 @@ tasks:
     desc: Serve docker image locally
     cmds:
       - docker run -p 8000:8000 -e TORCH_HUB_DIR=/app/src/torch_models -t resnet-inference:latest
+
+  train-minimal:
+    desc: Minmal local training run
+    cmds:
+      - uv run python src/resnet/training/train.py --epochs 5 --trainer cifar
