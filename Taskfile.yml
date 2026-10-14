@@ -32,6 +32,8 @@ tasks:
 
   test:
     desc: Run tests for core code
+    vars:
+        TORCH_HUB_DIR: src/torch_models
     cmds:
       - uv run pytest
 
