@@ -40,14 +40,24 @@ tasks:
   docker-build:
     desc: Build local docker image
     cmds:
-      - docker build -t resnet-inference:local .
+      - docker build -f Dockerfile.inference -t resnet-inference:local .
 
   docker-serve:
     desc: Serve docker image locally
     cmds:
       - docker run -p 8000:8000 -e TORCH_HUB_DIR=/app/src/torch_models -t resnet-inference:latest
 
+  docker-build-training:
+    desc: Build local training docker image
+    cmds:
+      - docker build -f Dockerfile.training -t resnet-training:local .
+
+  docker-train:
+    desc: Run a minimal training job in the local training image
+    cmds:
+      - docker run --rm -v ./models:/app/models -v ./training_logs:/app/training_logs -t resnet-training:local --epochs 2 --trainer cifar
+
   train-minimal:
     desc: Minmal local training run
     cmds:
-      - uv run python src/resnet/training/train.py --epochs 5 --trainer cifar
+      - uv run python src/resnet/training/train.py --epochs 2 --trainer cifar
