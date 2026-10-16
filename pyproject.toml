@@ -23,3 +23,6 @@ build-backend = "hatchling.build"
 
 [tool.ruff.lint]
 ignore = ["SIM115"] # Enable opening files without context manager
+
+[tool.pytest]
+testpaths = ["tests"]
