@@ -37,8 +37,8 @@ tasks:
     cmds:
       - uv run pytest
 
-  docker-build:
-    desc: Build local docker image
+  docker-build-inference:
+    desc: Build local inference docker image
     cmds:
       - docker build -f Dockerfile.inference -t resnet-inference:local .
 
