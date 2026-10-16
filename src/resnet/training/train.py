@@ -36,6 +36,7 @@ def main():
     logger.info("Training ResNet18 on CIFAR10 for %d epochs", trainer.epochs)
     trainer.run(model, optimizer, criterion, train_loader, valid_loader)
     logger.info("Training complete")
+    trainer.save_model(model, args.output_dir, f"resnet18_{args.trainer}.pt")
 
 
 if __name__ == "__main__":

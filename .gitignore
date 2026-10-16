@@ -17,5 +17,6 @@ data
 *.log
 
 # Models
+models/
 src/torch_models
 !src/torch_models.gitignore

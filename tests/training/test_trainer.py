@@ -147,3 +147,11 @@ def test_run_logs_each_epoch(test_trainer, test_model, test_loader, criterion, c
         "Epoch 1/2 - train loss: 1.000, val loss: 2.000",
         "Epoch 2/2 - train loss: 1.000, val loss: 2.000",
     ]
+
+
+def test_save_model_writes_loadable_state_dict(test_trainer, test_model, tmp_path):
+    path = test_trainer.save_model(test_model, str(tmp_path / "out"), "model.pt")
+    assert path == tmp_path / "out" / "model.pt"
+    loaded = nn.Linear(3, 2)
+    loaded.load_state_dict(torch.load(path))
+    assert params_equal(snapshot_params(test_model), snapshot_params(loaded))

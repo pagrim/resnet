@@ -2,6 +2,7 @@
 
 import logging
 import random
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -120,6 +121,24 @@ class Trainer:
                 valid_loss,
             )
         return model
+
+    def save_model(self, model, output_dir: str, filename: str) -> Path:
+        """Saves the model's state dict to the local filesystem.
+
+        Args:
+            model: The model to save.
+            output_dir: Directory to write the model to. Created if it does
+                not exist.
+            filename: Name of the file to write, e.g. `resnet18_cifar.pt`.
+
+        Returns:
+            The path the model was written to.
+        """
+        path = Path(output_dir) / filename
+        path.parent.mkdir(parents=True, exist_ok=True)
+        torch.save(model.state_dict(), path)
+        logger.info("Saved model to %s", path)
+        return path
 
 
 class CifarTrainer(Trainer):
