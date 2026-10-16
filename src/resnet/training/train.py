@@ -1,21 +1,39 @@
 import logging
+from datetime import datetime
 
 from torch import nn, optim
 from torchvision import models
+from tzlocal import get_localzone
 
 from resnet.training.args import parse_args
 from resnet.training.trainer import CifarTrainer
 
 logger = logging.getLogger(__name__)
+console_handler = logging.StreamHandler()
+console_handler.setLevel(logging.INFO)
 logging.basicConfig(
-    level=logging.INFO,
+    level=logging.DEBUG,
     format="%(asctime)s [%(name)s] %(levelname)s: %(message)s",
+    handlers=[console_handler],
 )
 
 TRAINERS = {"cifar": CifarTrainer}
 
 
+def add_file_handler() -> None:
+    """Sends all log levels from all loggers to training_<timestamp>.log."""
+    zone = get_localzone()
+    timestamp = datetime.now(tz=zone).strftime("%Y%m%d_%H%M%S")
+    file_handler = logging.FileHandler(f"training_{timestamp}.log")
+    file_handler.setLevel(logging.DEBUG)
+    file_handler.setFormatter(
+        logging.Formatter("%(asctime)s [%(name)s] %(levelname)s: %(message)s")
+    )
+    logging.getLogger().addHandler(file_handler)
+
+
 def main():
+    add_file_handler()
     args = parse_args()
     trainer_cls = TRAINERS[args.trainer]
     trainer = trainer_cls(
