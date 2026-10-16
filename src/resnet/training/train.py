@@ -24,7 +24,7 @@ def add_file_handler() -> None:
     """Sends all log levels from all loggers to training_<timestamp>.log."""
     zone = get_localzone()
     timestamp = datetime.now(tz=zone).strftime("%Y%m%d_%H%M%S")
-    file_handler = logging.FileHandler(f"training_{timestamp}.log")
+    file_handler = logging.FileHandler(f"training_logs/training_{timestamp}.log")
     file_handler.setLevel(logging.DEBUG)
     file_handler.setFormatter(
         logging.Formatter("%(asctime)s [%(name)s] %(levelname)s: %(message)s")

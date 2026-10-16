@@ -14,7 +14,8 @@ wheels/
 
 # Training
 data
-*.log
+training_logs/*.log
+!training_logs/.gitkeep
 
 # Models
 models/
