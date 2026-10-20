@@ -57,6 +57,11 @@ tasks:
     cmds:
       - docker run --rm -v ./models:/app/models -v ./training_logs:/app/training_logs -t resnet-training:local --epochs 2 --trainer cifar
 
+  submit-training:
+    desc: Submit a training job to Kubeflow Trainer. Usage task submit-training -- --epochs 2
+    cmds:
+      - uv run python scripts/submit_training.py {{.CLI_ARGS}}
+
   train-minimal:
     desc: Minmal local training run
     cmds:

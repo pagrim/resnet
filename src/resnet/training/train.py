@@ -32,9 +32,9 @@ def add_file_handler() -> None:
     logging.getLogger().addHandler(file_handler)
 
 
-def main():
+def main(argv: list[str] | None = None):
     add_file_handler()
-    args = parse_args()
+    args = parse_args(argv)
     trainer_cls = TRAINERS[args.trainer]
     trainer = trainer_cls(
         epochs=args.epochs,
