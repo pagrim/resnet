@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi[standard]>=0.138.0",
+    "kubeflow>=0.5.0",
     "requests>=2.34.2",
     "torch>=2.12.1",
     "torchvision>=0.27.1",
