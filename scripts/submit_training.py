@@ -64,7 +64,11 @@ def pvc_patch(claim_name: str) -> RuntimePatch:
                 # Container name from the torch-distributed runtime.
                 name="node",
                 volume_mounts=[
-                    {"name": "training-data", "mountPath": f"/app/{d}", "subPath": d}
+                    {
+                        "name": f"training-mount-{d}",
+                        "mountPath": f"/app/{d}",
+                        "subPath": d,
+                    }
                     for d in PERSISTED_DIRS
                 ],
             )
