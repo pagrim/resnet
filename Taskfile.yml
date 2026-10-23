@@ -63,7 +63,7 @@ tasks:
       - uv run python scripts/submit_training.py {{.CLI_ARGS}}
 
   fetch-training-logs:
-   desc: Fetch training job logs. Usage JOB_ID=<job id> task fetch-training-job-logs
+   desc: Fetch training job logs. Usage JOB_ID=<job id> task fetch-training-logs
    cmds:
      - uv run python scripts/fetch_training_logs.py {{ .JOB_ID }}
 
