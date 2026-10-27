@@ -27,7 +27,7 @@ from kubeflow.trainer.options import (
 from resnet.training.args import parse_args as parse_training_args
 
 NAMESPACE = "training"
-PVC_NAME = "resnet-training"
+PVC_NAME = "training-pvc"
 # Dirs that train.py writes to, relative to the image's /app working dir.
 PERSISTED_DIRS = ("data", "models", "training_logs")
 # UID/GID of the `app` user in Dockerfile.training.
