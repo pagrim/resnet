@@ -45,18 +45,25 @@ def train_resnet(argv: list[str]):
     main(argv)
 
 
+def _volume_name(dir_name: str) -> str:
+    """Volume names must be DNS labels, so underscores become dashes."""
+    return f"training-mount-{dir_name.replace('_', '-')}"
+
+
 def pvc_patch(claim_name: str) -> RuntimePatch:
     """Mounts the PVC into the trainer pods at the dirs train.py writes to.
 
-    Each dir is a separate subPath on the same claim. fsGroup lets the
-    image's non-root user write to the volume.
+    Each dir gets its own volume (all on the same claim) and a subPath.
+    Mount names must be unique because the TrainJob CRD keys volumeMounts
+    by name. fsGroup lets the image's non-root user write to the volume.
     """
     pod = PodSpecPatch(
         volumes=[
             {
-                "name": "training-data",
+                "name": _volume_name(d),
                 "persistentVolumeClaim": {"claimName": claim_name},
             }
+            for d in PERSISTED_DIRS
         ],
         security_context={"fsGroup": APP_GID},
         containers=[
@@ -65,7 +72,7 @@ def pvc_patch(claim_name: str) -> RuntimePatch:
                 name="node",
                 volume_mounts=[
                     {
-                        "name": f"training-mount-{d}",
+                        "name": _volume_name(d),
                         "mountPath": f"/app/{d}",
                         "subPath": d,
                     }
