@@ -71,3 +71,9 @@ tasks:
     desc: Minmal local training run
     cmds:
       - uv run python src/resnet/training/train.py --epochs 2 --trainer cifar
+
+  minikube-load-images:
+   desc: Load images to minikube cluster
+   cmds:
+     - minikube image load resnet-training:local
+     - minikube image load resnet-inference:local
