@@ -4,6 +4,9 @@ Submit options (image, runtime, resources) are parsed here. All other flags
 are training flags: they are checked with the training parser and passed
 unchanged to `resnet.training.train.main` in the pod.
 
+The runtime (image, PVC mounts, default resources) is defined in the
+ml-infra repo's `ml-chart/templates/training-runtime.yaml`.
+
 Usage:
     uv run python scripts/submit_training.py --cpu 4 --epochs 2 --batch-size 128
 """
@@ -11,27 +14,10 @@ Usage:
 import argparse
 
 from kubeflow.trainer import CustomTrainer, KubernetesBackendConfig, TrainerClient
-from kubeflow.trainer.options import (
-    ContainerPatch,
-    JobSetSpecPatch,
-    JobSetTemplatePatch,
-    JobSpecPatch,
-    JobTemplatePatch,
-    PodSpecPatch,
-    PodTemplatePatch,
-    ReplicatedJobPatch,
-    RuntimePatch,
-    TrainingRuntimeSpecPatch,
-)
 
 from resnet.training.args import parse_args as parse_training_args
 
 NAMESPACE = "training"
-PVC_NAME = "training-pvc"
-# Dirs that train.py writes to, relative to the image's /app working dir.
-PERSISTED_DIRS = ("data", "models", "training_logs")
-# UID/GID of the `app` user in Dockerfile.training.
-APP_GID = 1000
 
 
 def train_resnet(argv: list[str]):
@@ -45,55 +31,6 @@ def train_resnet(argv: list[str]):
     main(argv)
 
 
-def _volume_name(dir_name: str) -> str:
-    """Volume names must be DNS labels, so underscores become dashes."""
-    return f"training-mount-{dir_name.replace('_', '-')}"
-
-
-def pvc_patch(claim_name: str) -> RuntimePatch:
-    """Mounts the PVC into the trainer pods at the dirs train.py writes to.
-
-    Each dir gets its own volume (all on the same claim) and a subPath.
-    Mount names must be unique because the TrainJob CRD keys volumeMounts
-    by name. fsGroup lets the image's non-root user write to the volume.
-    """
-    pod = PodSpecPatch(
-        volumes=[
-            {
-                "name": _volume_name(d),
-                "persistentVolumeClaim": {"claimName": claim_name},
-            }
-            for d in PERSISTED_DIRS
-        ],
-        security_context={"fsGroup": APP_GID},
-        containers=[
-            ContainerPatch(
-                # Container name from the torch-distributed runtime.
-                name="node",
-                volume_mounts=[
-                    {
-                        "name": _volume_name(d),
-                        "mountPath": f"/app/{d}",
-                        "subPath": d,
-                    }
-                    for d in PERSISTED_DIRS
-                ],
-            )
-        ],
-    )
-    node = ReplicatedJobPatch(
-        name="node",
-        template=JobTemplatePatch(
-            spec=JobSpecPatch(template=PodTemplatePatch(spec=pod))
-        ),
-    )
-    return RuntimePatch(
-        training_runtime_spec=TrainingRuntimeSpecPatch(
-            template=JobSetTemplatePatch(spec=JobSetSpecPatch(replicated_jobs=[node]))
-        )
-    )
-
-
 def parse_args(argv: list[str] | None = None) -> tuple[argparse.Namespace, list[str]]:
     """Splits the command line into submit options and training flags.
 
@@ -105,10 +42,17 @@ def parse_args(argv: list[str] | None = None) -> tuple[argparse.Namespace, list[
         epilog="Any other flags are training flags; see "
         "`python -m resnet.training.train --help`.",
     )
-    parser.add_argument("--image", type=str, default="resnet-training:local")
-    parser.add_argument("--runtime", type=str, default="torch-distributed")
-    parser.add_argument("--cpu", type=str, default="2")
-    parser.add_argument("--memory", type=str, default="4Gi")
+    parser.add_argument(
+        "--image",
+        type=str,
+        default=None,
+        help="Override the runtime's training image",
+    )
+    parser.add_argument("--runtime", type=str, default="resnet-torch")
+    parser.add_argument("--cpu", type=str, help="Override the runtime's CPU request")
+    parser.add_argument(
+        "--memory", type=str, help="Override the runtime's memory request"
+    )
     parser.add_argument(
         "--no-follow",
         action="store_true",
@@ -123,6 +67,7 @@ def parse_args(argv: list[str] | None = None) -> tuple[argparse.Namespace, list[
 
 def main():
     args, training_argv = parse_args()
+    resources = {k: v for k, v in {"cpu": args.cpu, "memory": args.memory}.items() if v}
     client = TrainerClient(backend_config=KubernetesBackendConfig(namespace=NAMESPACE))
 
     job_name = client.train(
@@ -132,9 +77,8 @@ def main():
             func_args={"argv": training_argv},
             image=args.image,
             num_nodes=1,
-            resources_per_node={"cpu": args.cpu, "memory": args.memory},
+            resources_per_node=resources or None,
         ),
-        options=[pvc_patch(PVC_NAME)],
     )
     print(f"Submitted TrainJob: {job_name}")
 

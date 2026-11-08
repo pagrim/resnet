@@ -21,7 +21,7 @@ This project serves and trains ResNet18 image classifiers:
 - [uv](https://docs.astral.sh/uv/)
 - [Task](https://taskfile.dev/)
 - Docker, for building and running the images
-- For training on Kubernetes: [minikube](https://minikube.sigs.k8s.io/) with [Kubeflow Trainer](https://www.kubeflow.org/docs/components/trainer/) installed, including the `torch-distributed` training runtime
+- For training on Kubernetes: [minikube](https://minikube.sigs.k8s.io/) with [Kubeflow Trainer](https://www.kubeflow.org/docs/components/trainer/) installed, and the ml-infra chart deployed
 
 ## Setup
 
@@ -107,9 +107,11 @@ task docker-train            # runs a 2-epoch training in the image
 
 ### Cluster requirements
 
+The ml-infra repo's `ml-chart` sets these up:
+
 - A `training` namespace
-- A PersistentVolumeClaim named `training-pvc` in that namespace. The job mounts its `data`, `models` and `training_logs` subdirectories into the training pod, so the dataset, model and logs are kept after the pod exits.
-- The `torch-distributed` training runtime
+- A PersistentVolumeClaim named `training-pvc` in that namespace
+- The `resnet-torch` training runtime (`ml-chart/templates/training-runtime.yaml`). It sets the default image and resources, and mounts the PVC's `data`, `models` and `training_logs` subdirectories into the training pod, so the dataset, model and logs are kept after the pod exits.
 
 ### Loading the images
 
