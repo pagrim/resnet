@@ -45,7 +45,7 @@ tasks:
   docker-serve:
     desc: Serve docker image locally
     cmds:
-      - docker run -p 8000:8000 -e TORCH_HUB_DIR=/app/src/torch_models -t resnet-inference:latest
+      - docker run -p 8000:8000 -e TORCH_HUB_DIR=/app/src/torch_models -t resnet-inference:local
 
   docker-build-training:
     desc: Build local training docker image
