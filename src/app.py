@@ -6,9 +6,9 @@ import torch
 from fastapi import FastAPI, Request, Response
 from pydantic import BaseModel
 
-from resnet.byte_io import build_bytes_io, fetch_labels
-from resnet.predict import calculate_prediction
-from resnet.transform import transform_to_input
+from resnet.inference.byte_io import build_bytes_io, fetch_labels
+from resnet.inference.predict import calculate_prediction
+from resnet.inference.transform import transform_to_input
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(

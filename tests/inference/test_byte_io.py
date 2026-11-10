@@ -1,4 +1,4 @@
-from resnet.byte_io import fetch_labels
+from resnet.inference.byte_io import fetch_labels
 
 
 def test_fetch_labels():

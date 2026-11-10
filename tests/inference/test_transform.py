@@ -1,6 +1,6 @@
 import torch
 
-from resnet.transform import transform_to_input
+from resnet.inference.transform import transform_to_input
 
 
 def test_transform(test_image):

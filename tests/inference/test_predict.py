@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from resnet.predict import calculate_prediction
+from resnet.inference.predict import calculate_prediction
 
 
 @pytest.fixture

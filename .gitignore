@@ -11,3 +11,13 @@ wheels/
 
 # IDE's
 .idea
+
+# Training
+data
+training_logs/*.log
+!training_logs/.gitkeep
+
+# Models
+models/
+src/torch_models
+!src/torch_models.gitignore

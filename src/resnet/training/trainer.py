@@ -1,0 +1,175 @@
+"""Training utilities for image classification models."""
+
+import logging
+import random
+from pathlib import Path
+
+import numpy as np
+import torch
+from torch.utils.data import DataLoader
+from torchvision import datasets
+from torchvision.transforms import ToTensor
+
+logger = logging.getLogger(__name__)
+
+
+class Trainer:
+    """Generic training loop for PyTorch classification models.
+
+    Handles device selection, seeding, and running training and validation
+    epochs. Subclasses provide dataset-specific data loading.
+
+    Attributes:
+        epochs: Number of epochs to train for.
+        learning_rate: Learning rate for the optimizer.
+        seed: Random seed used for reproducibility.
+        batch_size: Number of samples per batch.
+        device: Device on which training runs (CUDA if available, else CPU).
+    """
+
+    def __init__(self, epochs: int, learning_rate: float, seed: int, batch_size: int):
+        """Initializes the trainer and seeds all random number generators.
+
+        Args:
+            epochs: Number of epochs to train for.
+            learning_rate: Learning rate for the optimizer.
+            seed: Random seed used for reproducibility.
+            batch_size: Number of samples per batch.
+        """
+        self.epochs = epochs
+        self.learning_rate = learning_rate
+        self.seed = seed
+        self.batch_size = batch_size
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self._set_seed()
+
+    def _set_seed(self):
+        """Seeds PyTorch, CUDA, NumPy and Python random number generators."""
+        torch.manual_seed(self.seed)
+        torch.cuda.manual_seed(self.seed)
+        torch.backends.cudnn.deterministic = True
+        torch.backends.cudnn.benchmark = True
+        np.random.seed(self.seed)
+        random.seed(self.seed)
+
+    def train_epoch(self, model, loader, optimizer, criterion) -> float:
+        """Trains the model for a single epoch.
+
+        Args:
+            model: The model to train.
+            loader: DataLoader yielding `(images, labels)` training batches.
+            optimizer: Optimizer used to update the model parameters.
+            criterion: Loss function comparing model outputs to labels.
+
+        Returns:
+            The average training loss per batch over the epoch.
+        """
+        model.train()
+        running_loss = 0.0
+        for images, labels in loader:
+            images, labels = images.to(self.device), labels.to(self.device)
+            optimizer.zero_grad()
+            outputs = model(images)
+            loss = criterion(outputs, labels)
+            loss.backward()
+            optimizer.step()
+            running_loss += loss.item()
+        return running_loss / len(loader)
+
+    def validate_epoch(self, model, loader, criterion) -> float:
+        """Evaluates the model on the validation set without updating weights.
+
+        Args:
+            model: The model to evaluate.
+            loader: DataLoader yielding `(images, labels)` validation batches.
+            criterion: Loss function comparing model outputs to labels.
+
+        Returns:
+            The average validation loss per batch.
+        """
+        model.eval()
+        running_loss = 0.0
+        with torch.no_grad():
+            for images, labels in loader:
+                images, labels = images.to(self.device), labels.to(self.device)
+                outputs = model(images)
+                loss = criterion(outputs, labels)
+                running_loss += loss.item()
+        return running_loss / len(loader)
+
+    def run(self, model, optimizer, criterion, train_loader, valid_loader):
+        """Runs the full training loop, logging losses after each epoch.
+
+        Args:
+            model: The model to train.
+            optimizer: Optimizer used to update the model parameters.
+            criterion: Loss function comparing model outputs to labels.
+            train_loader: DataLoader for the training set.
+            valid_loader: DataLoader for the validation set.
+
+        Returns:
+            The trained model.
+        """
+        for epoch in range(self.epochs):
+            train_loss = self.train_epoch(model, train_loader, optimizer, criterion)
+            valid_loss = self.validate_epoch(model, valid_loader, criterion)
+            logger.info(
+                "Epoch %d/%d - train loss: %.3f, val loss: %.3f",
+                epoch + 1,
+                self.epochs,
+                train_loss,
+                valid_loss,
+            )
+        return model
+
+    def save_model(self, model, output_dir: str, filename: str) -> Path:
+        """Saves the model's state dict to the local filesystem.
+
+        Args:
+            model: The model to save.
+            output_dir: Directory to write the model to. Created if it does
+                not exist.
+            filename: Name of the file to write, e.g. `resnet18_cifar.pt`.
+
+        Returns:
+            The path the model was written to.
+        """
+        path = Path(output_dir) / filename
+        path.parent.mkdir(parents=True, exist_ok=True)
+        torch.save(model.state_dict(), path)
+        logger.info("Saved model to %s", path)
+        return path
+
+
+class CifarTrainer(Trainer):
+    """Trainer for the CIFAR-10 dataset.
+
+    Attributes:
+        NUM_CLASSES: Number of classes in CIFAR-10.
+    """
+
+    NUM_CLASSES = 10
+
+    def load_data(self, data_dir: str = "data") -> tuple[DataLoader, DataLoader]:
+        """Loads CIFAR-10, downloading it if needed.
+
+        Args:
+            data_dir: Directory where the dataset is stored or downloaded to.
+
+        Returns:
+            A `(train_loader, valid_loader)` tuple. The training loader
+            shuffles its data; the validation loader does not.
+        """
+        train_dataset = datasets.CIFAR10(
+            root=data_dir, train=True, download=True, transform=ToTensor()
+        )
+        valid_dataset = datasets.CIFAR10(
+            root=data_dir, train=False, download=True, transform=ToTensor()
+        )
+        train_loader = DataLoader(
+            train_dataset, batch_size=self.batch_size, shuffle=True
+        )
+        valid_loader = DataLoader(
+            valid_dataset, batch_size=self.batch_size, shuffle=False
+        )
+        return train_loader, valid_loader

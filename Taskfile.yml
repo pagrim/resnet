@@ -32,15 +32,48 @@ tasks:
 
   test:
     desc: Run tests for core code
+    env:
+        TORCH_HUB_DIR: src/torch_models
     cmds:
       - uv run pytest
 
-  docker-build:
-    desc: Build local docker image
+  docker-build-inference:
+    desc: Build local inference docker image
     cmds:
-      - docker build -t resnet-inference:local .
+      - docker build -f Dockerfile.inference -t resnet-inference:local .
 
   docker-serve:
     desc: Serve docker image locally
     cmds:
-      - docker run -p 8000:8000 -e TORCH_HUB_DIR=/app/src/torch_models -t resnet-inference:latest
+      - docker run -p 8000:8000 -e TORCH_HUB_DIR=/app/src/torch_models -t resnet-inference:local
+
+  docker-build-training:
+    desc: Build local training docker image
+    cmds:
+      - docker build -f Dockerfile.training -t resnet-training:local .
+
+  docker-train:
+    desc: Run a minimal training job in the local training image
+    cmds:
+      - docker run --rm -v ./models:/app/models -v ./training_logs:/app/training_logs -t resnet-training:local --epochs 2 --trainer cifar
+
+  submit-training:
+    desc: Submit a training job to Kubeflow Trainer. Usage task submit-training -- --epochs 2
+    cmds:
+      - uv run python scripts/submit_training.py {{.CLI_ARGS}}
+
+  fetch-training-logs:
+   desc: Fetch training job logs. Usage JOB_ID=<job id> task fetch-training-logs
+   cmds:
+     - uv run python scripts/fetch_training_logs.py {{ .JOB_ID }}
+
+  train-minimal:
+    desc: Minmal local training run
+    cmds:
+      - uv run python src/resnet/training/train.py --epochs 2 --trainer cifar
+
+  minikube-load-images:
+   desc: Load images to minikube cluster
+   cmds:
+     - minikube image load resnet-training:local
+     - minikube image load resnet-inference:local
