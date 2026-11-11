@@ -53,8 +53,11 @@ def main(argv: list[str] | None = None):
 
     logger.info("Training ResNet18 on CIFAR10 for %d epochs", trainer.epochs)
     trainer.run(model, optimizer, criterion, train_loader, valid_loader)
-    logger.info("Training complete")
-    trainer.save_model(model, args.output_dir, f"resnet18_{args.trainer}.pt")
+    training_completion_time = datetime.now(tz=get_localzone()).strftime("%Y%M%d%H%M%S")
+    logger.info(f"Training complete at {training_completion_time}")
+    trainer.save_model(
+        model, args.output_dir, f"resnet18_{args.trainer}_{training_completion_time}.pt"
+    )
 
 
 if __name__ == "__main__":
