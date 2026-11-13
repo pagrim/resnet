@@ -56,7 +56,10 @@ def main(argv: list[str] | None = None):
     training_completion_time = datetime.now(tz=get_localzone()).strftime("%Y%m%d%H%M%S")
     logger.info(f"Training complete at {training_completion_time}")
     trainer.save_model(
-        model, args.output_dir, f"resnet18_{args.trainer}_{training_completion_time}.pt"
+        model,
+        train_loader.dataset.classes,
+        args.output_dir,
+        f"resnet18_{args.trainer}_{training_completion_time}.pt",
     )
 
 
