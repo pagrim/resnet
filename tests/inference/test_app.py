@@ -1,8 +1,13 @@
+import os
+from unittest.mock import patch
+
 from fastapi.testclient import TestClient
 
 from app import app
+from resnet.inference.transform import DATASET_ENV_VAR
 
 
+@patch.dict(os.environ, {DATASET_ENV_VAR: "imagenet1k"})
 def test_predict(test_url):
 
     assert getattr(app.state, "model", "missing") == "missing"
