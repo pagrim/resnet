@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 from torchvision import models
 
+from resnet.common.config import Dataset
 from resnet.inference import model_load
 from resnet.inference.model_load import HUB_WEIGHTS, load_model, load_trained_model
 from resnet.training.trainer import Trainer
@@ -17,11 +18,14 @@ def test_load_trained_model_round_trip(tmp_path):
     model = models.resnet18(weights=None)
     model.fc = model.fc.__class__(model.fc.in_features, len(classes))
     trainer = Trainer(epochs=1, learning_rate=0.1, seed=0, batch_size=1)
-    path = trainer.save_model(model, classes, str(tmp_path), "model.pt")
+    path = trainer.save_model(
+        model, classes, Dataset.CIFAR10, str(tmp_path), "model.pt"
+    )
 
-    loaded, labels = load_trained_model(str(path))
+    loaded, labels, dataset = load_trained_model(str(path))
 
     assert labels == classes
+    assert dataset is Dataset.CIFAR10
     assert loaded.fc.out_features == len(classes)
     assert not loaded.training
 

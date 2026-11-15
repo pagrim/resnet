@@ -10,6 +10,8 @@ from torch.utils.data import DataLoader
 from torchvision import datasets
 from torchvision.transforms import ToTensor
 
+from resnet.common.config import Dataset
+
 logger = logging.getLogger(__name__)
 
 
@@ -123,13 +125,19 @@ class Trainer:
         return model
 
     def save_model(
-        self, model, classes: list[str], output_dir: str, filename: str
+        self,
+        model,
+        classes: list[str],
+        dataset: Dataset,
+        output_dir: str,
+        filename: str,
     ) -> Path:
-        """Saves the model's state dict and class names to the local filesystem.
+        """Saves the model's state dict, class names and dataset to the local filesystem.
 
         Args:
             model: The model to save.
             classes: Class names, indexed by the model's output position.
+            dataset: The dataset the model was trained on.
             output_dir: Directory to write the model to. Created if it does
                 not exist.
             filename: Name of the file to write, e.g. `resnet18_cifar.pt`.
@@ -139,7 +147,15 @@ class Trainer:
         """
         path = Path(output_dir) / filename
         path.parent.mkdir(parents=True, exist_ok=True)
-        torch.save({"classes": classes, "state_dict": model.state_dict()}, path)
+        # Store the dataset as a plain string: weights_only loading rejects enums.
+        torch.save(
+            {
+                "classes": classes,
+                "dataset": dataset.value,
+                "state_dict": model.state_dict(),
+            },
+            path,
+        )
         logger.info("Saved model to %s", path)
         return path
 
@@ -148,9 +164,11 @@ class CifarTrainer(Trainer):
     """Trainer for the CIFAR-10 dataset.
 
     Attributes:
+        DATASET: The dataset this trainer trains on.
         NUM_CLASSES: Number of classes in CIFAR-10.
     """
 
+    DATASET = Dataset.CIFAR10
     NUM_CLASSES = 10
 
     def load_data(self, data_dir: str = "data") -> tuple[DataLoader, DataLoader]:

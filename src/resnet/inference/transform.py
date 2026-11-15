@@ -1,14 +1,13 @@
 import logging
-import os
 from typing import BinaryIO
 
 import torch
 from PIL import Image
 from torchvision import transforms
 
-logger = logging.getLogger(__name__)
+from resnet.common.config import Dataset
 
-DATASET_ENV_VAR = "MODEL_DATASET"
+logger = logging.getLogger(__name__)
 
 
 class InferenceTransform:
@@ -57,22 +56,7 @@ class Cifar10Transform(InferenceTransform):
         )
 
 
-TRANSFORMS: dict[str, type[InferenceTransform]] = {
-    "imagenet1k": ImageNet1KTransform,
-    "cifar10": Cifar10Transform,
+TRANSFORMS: dict[Dataset, type[InferenceTransform]] = {
+    Dataset.IMAGENET1K: ImageNet1KTransform,
+    Dataset.CIFAR10: Cifar10Transform,
 }
-
-
-def load_transform() -> InferenceTransform:
-    """Returns the transform for the dataset named in MODEL_DATASET.
-
-    Raises:
-        ValueError: If MODEL_DATASET is unset or not a known dataset.
-    """
-    dataset = os.environ.get(DATASET_ENV_VAR)
-    if dataset not in TRANSFORMS:
-        raise ValueError(
-            f"{DATASET_ENV_VAR} must be one of {TRANSFORMS.keys()}, got {dataset!r}"
-        )
-    logger.info("Using %s inference transform", dataset)
-    return TRANSFORMS[dataset]()

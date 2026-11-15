@@ -58,6 +58,7 @@ def main(argv: list[str] | None = None):
     trainer.save_model(
         model,
         train_loader.dataset.classes,
+        trainer.DATASET,
         args.output_dir,
         f"resnet18_{args.trainer}_{training_completion_time}.pt",
     )

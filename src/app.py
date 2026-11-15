@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from resnet.inference.byte_io import build_bytes_io
 from resnet.inference.model_load import load_model
 from resnet.inference.predict import calculate_prediction
-from resnet.inference.transform import load_transform
+from resnet.inference.transform import TRANSFORMS
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(
@@ -18,12 +18,13 @@ logging.basicConfig(
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.model, app.state.labels = load_model()
-    app.state.transform = load_transform()
+    app.state.model, app.state.labels, dataset = load_model()
+    app.state.transform = TRANSFORMS[dataset]()
     logger.info("Started application, loaded model, labels & transformation")
     yield
     app.state.model = None
     app.state.labels = None
+    app.state.transform = None
     logger.info("Finished application")
 
 
