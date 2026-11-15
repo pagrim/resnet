@@ -24,12 +24,12 @@ def load_hub_model() -> tuple[nn.Module, list[str]]:
 
 
 def load_trained_model(path: str) -> tuple[nn.Module, list[str]]:
-    """Loads a ResNet18 checkpoint saved by `Trainer.save_model`, with its labels."""
-    checkpoint = torch.load(path, map_location="cpu", weights_only=True)
-    classes = checkpoint["classes"]
+    """Loads a ResNet18 model file saved by `Trainer.save_model`, with its labels."""
+    saved = torch.load(path, map_location="cpu", weights_only=True)
+    classes = saved["classes"]
     model = models.resnet18(weights=None)
     model.fc = nn.Linear(model.fc.in_features, len(classes))
-    model.load_state_dict(checkpoint["state_dict"])
+    model.load_state_dict(saved["state_dict"])
     model.eval()
     return model, classes
 

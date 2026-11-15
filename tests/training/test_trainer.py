@@ -154,8 +154,8 @@ def test_save_model_writes_classes_and_state_dict(test_trainer, test_model, tmp_
         test_model, ["a", "b"], str(tmp_path / "out"), "model.pt"
     )
     assert path == tmp_path / "out" / "model.pt"
-    checkpoint = torch.load(path, weights_only=True)
-    assert checkpoint["classes"] == ["a", "b"]
+    saved = torch.load(path, weights_only=True)
+    assert saved["classes"] == ["a", "b"]
     loaded = nn.Linear(3, 2)
-    loaded.load_state_dict(checkpoint["state_dict"])
+    loaded.load_state_dict(saved["state_dict"])
     assert params_equal(snapshot_params(test_model), snapshot_params(loaded))
