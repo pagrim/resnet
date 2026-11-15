@@ -72,7 +72,7 @@ def load_transform() -> InferenceTransform:
     dataset = os.environ.get(DATASET_ENV_VAR)
     if dataset not in TRANSFORMS:
         raise ValueError(
-            f"{DATASET_ENV_VAR} must be one of {TRANSFORMS}, got {dataset!r}"
+            f"{DATASET_ENV_VAR} must be one of {TRANSFORMS.keys()}, got {dataset!r}"
         )
     logger.info("Using %s inference transform", dataset)
     return TRANSFORMS[dataset]()
