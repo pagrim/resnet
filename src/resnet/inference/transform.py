@@ -76,8 +76,3 @@ def load_transform() -> InferenceTransform:
         )
     logger.info("Using %s inference transform", dataset)
     return TRANSFORMS[dataset]()
-
-
-def transform_to_input(bio: BinaryIO) -> torch.Tensor:
-    # Kept until app.py switches to load_transform().
-    return ImageNet1KTransform().to_input(bio)
