@@ -22,13 +22,3 @@ def build_bytes_io(image_url: str):
         raise HTTPException(404, f"Unable to locate image at url {image_url}")
     img_bytes_io = BytesIO(response.content)
     return img_bytes_io
-
-
-LABELS_URL = "https://raw.githubusercontent.com/pytorch/hub/master/imagenet_classes.txt"
-
-
-def fetch_labels():
-    label_bytes = requests.get(LABELS_URL).content
-    bio = BytesIO(label_bytes)
-    labels = [s.strip().decode() for s in bio.readlines()]
-    return labels

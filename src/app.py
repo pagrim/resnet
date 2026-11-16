@@ -1,14 +1,13 @@
 import logging
-import os
 from contextlib import asynccontextmanager
 
-import torch
 from fastapi import FastAPI, Request, Response
 from pydantic import BaseModel
 
-from resnet.inference.byte_io import build_bytes_io, fetch_labels
+from resnet.inference.byte_io import build_bytes_io
+from resnet.inference.model_load import load_model
 from resnet.inference.predict import calculate_prediction
-from resnet.inference.transform import transform_to_input
+from resnet.inference.transform import TRANSFORMS
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(
@@ -17,25 +16,15 @@ logging.basicConfig(
 )
 
 
-def load_model():
-    torch.hub.set_dir(os.environ["TORCH_HUB_DIR"])
-    model = torch.hub.load(
-        repo_or_dir="pytorch/vision",
-        model="resnet18",
-        weights="ResNet18_Weights.IMAGENET1K_V1",
-    )
-    model.eval()
-    return model
-
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.model = load_model()
-    app.state.labels = fetch_labels()
-    logger.info("Started application, loaded model and labels")
+    app.state.model, app.state.labels, dataset = load_model()
+    app.state.transform = TRANSFORMS[dataset]()
+    logger.info("Started application, loaded model, labels & transformation")
     yield
     app.state.model = None
     app.state.labels = None
+    app.state.transform = None
     logger.info("Finished application")
 
 
@@ -56,7 +45,7 @@ def predict(request: PredictionRequest, fast_api_request: Request):
     logger.info("Received image_url: %s", image_url)
     bio = build_bytes_io(image_url)
     model = fast_api_request.app.state.model
-    model_input = transform_to_input(bio)
+    model_input = app.state.transform.to_input(bio=bio)
     output = model(model_input)
     logger.debug("Output shape: %s", output.shape)
     labels = fast_api_request.app.state.labels
