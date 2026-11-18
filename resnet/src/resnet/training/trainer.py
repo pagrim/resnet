@@ -1,9 +1,10 @@
 """Training utilities for image classification models."""
 
+import io
 import logging
 import random
-from pathlib import Path
 
+import boto3
 import numpy as np
 import torch
 from torch.utils.data import DataLoader
@@ -13,6 +14,8 @@ from torchvision.transforms import ToTensor
 from resnet.common.config import Dataset
 
 logger = logging.getLogger(__name__)
+
+MODEL_BUCKET = "ml-model"
 
 
 class Trainer:
@@ -129,24 +132,23 @@ class Trainer:
         model,
         classes: list[str],
         dataset: Dataset,
-        output_dir: str,
-        filename: str,
-    ) -> Path:
-        """Saves the model's state dict, class names and dataset to the local filesystem.
+        key: str,
+    ) -> str:
+        """Uploads the model's state dict, class names and dataset to `MODEL_BUCKET`.
+
+        The S3 client is configured from the environment, e.g.
+        `AWS_ENDPOINT_URL`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
 
         Args:
             model: The model to save.
             classes: Class names, indexed by the model's output position.
             dataset: The dataset the model was trained on.
-            output_dir: Directory to write the model to. Created if it does
-                not exist.
-            filename: Name of the file to write, e.g. `resnet18_cifar.pt`.
+            key: Object key to write in the bucket, e.g. `resnet18_cifar.pt`.
 
         Returns:
-            The path the model was written to.
+            The S3 URI the model was written to.
         """
-        path = Path(output_dir) / filename
-        path.parent.mkdir(parents=True, exist_ok=True)
+        buffer = io.BytesIO()
         # Store the dataset as a plain string: weights_only loading rejects enums.
         torch.save(
             {
@@ -154,10 +156,14 @@ class Trainer:
                 "dataset": dataset.value,
                 "state_dict": model.state_dict(),
             },
-            path,
+            buffer,
         )
-        logger.info("Saved model to %s", path)
-        return path
+        boto3.client("s3").put_object(
+            Bucket=MODEL_BUCKET, Key=key, Body=buffer.getvalue()
+        )
+        uri = f"s3://{MODEL_BUCKET}/{key}"
+        logger.info("Saved model to %s", uri)
+        return uri
 
 
 class CifarTrainer(Trainer):

@@ -5,6 +5,8 @@ description = "Local tooling for the resnet project: Kubeflow job scripts and de
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "boto3>=1.44.5",
+    "fastapi[standard]>=0.138.0",
     "kubeflow>=0.5.0",
     "resnet",
 ]

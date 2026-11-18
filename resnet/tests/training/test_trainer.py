@@ -1,3 +1,4 @@
+import io
 import logging
 import random
 from unittest.mock import Mock, call, patch
@@ -5,11 +6,11 @@ from unittest.mock import Mock, call, patch
 import numpy as np
 import pytest
 import torch
+from resnet.training.trainer import MODEL_BUCKET, Trainer
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
 from resnet.common.config import Dataset
-from resnet.training.trainer import Trainer
 
 
 @pytest.fixture(autouse=True)
@@ -150,14 +151,19 @@ def test_run_logs_each_epoch(test_trainer, test_model, test_loader, criterion, c
     ]
 
 
-def test_save_model_writes_classes_dataset_and_state_dict(
-    test_trainer, test_model, tmp_path
-):
-    path = test_trainer.save_model(
-        test_model, ["a", "b"], Dataset.CIFAR10, str(tmp_path / "out"), "model.pt"
-    )
-    assert path == tmp_path / "out" / "model.pt"
-    saved = torch.load(path, weights_only=True)
+def test_save_model_uploads_classes_dataset_and_state_dict(test_trainer, test_model):
+    with patch("resnet.training.trainer.boto3.client") as client:
+        uri = test_trainer.save_model(
+            test_model, ["a", "b"], Dataset.CIFAR10, "model.pt"
+        )
+    assert uri == f"s3://{MODEL_BUCKET}/model.pt"
+    client.assert_called_once_with("s3")
+    put_object = client.return_value.put_object
+    put_object.assert_called_once()
+    kwargs = put_object.call_args.kwargs
+    assert kwargs["Bucket"] == MODEL_BUCKET == "ml-model"
+    assert kwargs["Key"] == "model.pt"
+    saved = torch.load(io.BytesIO(kwargs["Body"]), weights_only=True)
     assert saved["classes"] == ["a", "b"]
     assert saved["dataset"] == "cifar10"
     loaded = nn.Linear(3, 2)

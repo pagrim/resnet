@@ -1,12 +1,12 @@
 import os
 from unittest.mock import patch
 
-from torchvision import models
-
-from resnet.common.config import Dataset
 from resnet.inference import model_load
 from resnet.inference.model_load import HUB_WEIGHTS, load_model, load_trained_model
 from resnet.training.trainer import Trainer
+from torchvision import models
+
+from resnet.common.config import Dataset
 
 
 def test_hub_labels_cover_imagenet():
@@ -18,9 +18,10 @@ def test_load_trained_model_round_trip(tmp_path):
     model = models.resnet18(weights=None)
     model.fc = model.fc.__class__(model.fc.in_features, len(classes))
     trainer = Trainer(epochs=1, learning_rate=0.1, seed=0, batch_size=1)
-    path = trainer.save_model(
-        model, classes, Dataset.CIFAR10, str(tmp_path), "model.pt"
-    )
+    with patch("resnet.training.trainer.boto3.client") as client:
+        trainer.save_model(model, classes, Dataset.CIFAR10, "model.pt")
+    path = tmp_path / "model.pt"
+    path.write_bytes(client.return_value.put_object.call_args.kwargs["Body"])
 
     loaded, labels, dataset = load_trained_model(str(path))
 
