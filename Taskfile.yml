@@ -75,3 +75,10 @@ tasks:
    cmds:
      - minikube image load resnet-training:local
      - minikube image load resnet-inference:local
+
+  create-model-bucket:
+    desc: Create a bucket to store trained models. Usage RUSTFS_ACCESS_KEY=... RUSTFS_SECRET_KEY=...
+    requires:
+        vars: [RUSTFS_ACCESS_KEY, RUSTFS_SECRET_KEY]
+    cmds:
+      - uv run python scripts/create_bucket.py
