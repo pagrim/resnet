@@ -1,0 +1,58 @@
+name: Build images
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.image }} image
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [inference, training]
+    steps:
+      # On PRs, check out the branch's head commit rather than GitHub's
+      # temporary merge commit, so the SHA tag matches a real commit.
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Tag with commit SHA
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/resnet-${{ matrix.image }}"
+          echo "IMAGE=${image}" >> "$GITHUB_ENV"
+          echo "TAGS=${image}:$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+
+      - name: Also tag as latest on main
+        if: github.ref == 'refs/heads/main'
+        run: echo "TAGS=${TAGS},${IMAGE}:latest" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.${{ matrix.image }}
+          push: true
+          tags: ${{ env.TAGS }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
