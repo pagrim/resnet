@@ -1,6 +1,5 @@
 import pytest
 import torch
-
 from resnet.inference.predict import calculate_prediction
 
 

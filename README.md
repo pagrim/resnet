@@ -9,11 +9,20 @@ This project serves and trains ResNet18 image classifiers:
 
 ## Project layout
 
-- `src/app.py`: the FastAPI inference app
-- `src/resnet/inference/`: image download, preprocessing and prediction
-- `src/resnet/training/`: the training entrypoint, flags and trainer classes
-- `scripts/`: submitting training jobs to Kubeflow Trainer and fetching their logs
-- `tests/`: the pytest suite
+The repo holds two uv projects:
+
+- `resnet/`: the `resnet` package. It contains everything that goes into the Docker images, and nothing else:
+  - `src/resnet/inference/`: the FastAPI app (`app.py`), image download, preprocessing and prediction
+  - `src/resnet/training/`: the training entrypoint, flags and trainer classes
+  - `tests/`: the pytest suite
+  - `Dockerfile.inference`, `Dockerfile.training`: the images, built with `resnet/` as the build context
+  - `pyproject.toml`, `uv.lock`: the image dependencies
+- The repo root: local tooling. Its `pyproject.toml` installs `resnet` (editable) plus the Kubeflow SDK and pre-commit.
+  - `scripts/`: submitting training jobs to Kubeflow Trainer and fetching their logs
+  - `Taskfile.yml`: the tasks below
+  - `.github/workflows/`: CI that builds and pushes the images
+
+Each project has its own `uv.lock`. Commands run from the repo root use the root project, which includes `resnet`.
 
 ## Prerequisites
 
@@ -28,7 +37,8 @@ This project serves and trains ResNet18 image classifiers:
 Install the dependencies and the pre-commit hooks:
 
 ```sh
-uv sync
+uv sync                        # root project: resnet + scripts + dev tools
+(cd resnet && uv sync)         # resnet project, used by `task test`
 task install-precommit-hooks
 ```
 
@@ -42,7 +52,7 @@ Run `task` to list every available task with its description.
 task start-dev
 ```
 
-This starts the FastAPI dev server on `localhost:8000`. On startup the app downloads the ResNet18 ImageNet weights into `TORCH_HUB_DIR`, which the task sets to `src/torch_models`. It also downloads the ImageNet class labels.
+This starts the FastAPI dev server on `localhost:8000`. On startup the app downloads the ResNet18 ImageNet weights into `TORCH_HUB_DIR`, which the task sets to `resnet/src/torch_models`. It also downloads the ImageNet class labels.
 
 ### API
 
@@ -150,3 +160,12 @@ JOB_ID=<job name> task fetch-training-logs
 ```sh
 task test
 ```
+
+The tests run in the `resnet` project, from the `resnet/` directory.
+
+## CI
+
+`.github/workflows/build-push-images.yaml` builds both images and pushes them to `ghcr.io/<owner>/resnet-inference` and `ghcr.io/<owner>/resnet-training`. It runs on pull requests and pushes to `main` that change `resnet/` or the workflow.
+
+- Images are tagged with the short hash of the `resnet/` git tree (`git rev-parse --short HEAD:resnet`). The tag only changes when the image contents change, and the build is skipped if that tag already exists.
+- On `main`, `latest` is pointed at the image for the current tree hash.

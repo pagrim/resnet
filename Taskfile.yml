@@ -10,11 +10,11 @@ tasks:
 
   start-dev:
     env:
-      TORCH_HUB_DIR: src/torch_models
+      TORCH_HUB_DIR: '{{.ROOT_DIR}}/resnet/src/torch_models'
     desc: Start local FastAPI server
-    dir: src
+    dir: resnet/src
     cmds:
-      - uv run fastapi dev
+      - uv run fastapi dev resnet/inference/app.py
 
   send-local-request:
     desc: Send a local inference request to dev server. Usage IMG_URL=https://www.myimg.com task send-request
@@ -38,7 +38,7 @@ tasks:
   docker-build-inference:
     desc: Build local inference docker image
     cmds:
-      - docker build -f Dockerfile.inference -t resnet-inference:local .
+      - docker build -f resnet/Dockerfile.inference -t resnet-inference:local resnet
 
   docker-serve:
     desc: Serve docker image locally
@@ -48,7 +48,7 @@ tasks:
   docker-build-training:
     desc: Build local training docker image
     cmds:
-      - docker build -f Dockerfile.training -t resnet-training:local .
+      - docker build -f resnet/Dockerfile.training -t resnet-training:local resnet
 
   docker-train:
     desc: Run a minimal training job in the local training image
@@ -68,7 +68,7 @@ tasks:
   train-minimal:
     desc: Minmal local training run
     cmds:
-      - uv run python src/resnet/training/train.py --epochs 2 --trainer cifar
+      - uv run python -m resnet.training.train --epochs 2 --trainer cifar
 
   minikube-load-images:
    desc: Load images to minikube cluster

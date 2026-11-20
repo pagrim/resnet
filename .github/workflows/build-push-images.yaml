@@ -3,7 +3,13 @@ name: Build and push images
 on:
   push:
     branches: [main]
+    paths:
+      - resnet/**
+      - .github/workflows/build-push-images.yaml
   pull_request:
+    paths:
+      - resnet/**
+      - .github/workflows/build-push-images.yaml
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -23,22 +29,19 @@ jobs:
         image: [inference, training]
     steps:
       # On PRs, check out the branch's head commit rather than GitHub's
-      # temporary merge commit, so the SHA tag matches a real commit.
+      # temporary merge commit, so the tag matches the branch's own state.
       - uses: actions/checkout@v5
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
-      - name: Tag with commit SHA
+      # ./resnet holds everything that goes into the images, so the hash of
+      # its git tree identifies the image contents: unchanged contents keep
+      # the same tag, even across commits.
+      - name: Tag with resnet tree hash
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/resnet-${{ matrix.image }}"
-          sha_tag="${image}:$(git rev-parse --short HEAD)"
           echo "IMAGE=${image}" >> "$GITHUB_ENV"
-          echo "SHA_TAG=${sha_tag}" >> "$GITHUB_ENV"
-          echo "TAGS=${sha_tag}" >> "$GITHUB_ENV"
-
-      - name: Also tag as latest on main
-        if: github.ref == 'refs/heads/main'
-        run: echo "TAGS=${TAGS},${IMAGE}:latest" >> "$GITHUB_ENV"
+          echo "HASH_TAG=${image}:$(git rev-parse --short HEAD:resnet)" >> "$GITHUB_ENV"
 
       - name: Free disk space
         run: |
@@ -59,8 +62,8 @@ jobs:
       - name: Check if image already exists
         id: check
         run: |
-          if docker buildx imagetools inspect "${SHA_TAG}" > /dev/null 2>&1; then
-            echo "${SHA_TAG} already exists, skipping build"
+          if docker buildx imagetools inspect "${HASH_TAG}" > /dev/null 2>&1; then
+            echo "${HASH_TAG} already exists, skipping build"
             echo "exists=true" >> "$GITHUB_OUTPUT"
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
@@ -70,9 +73,15 @@ jobs:
         if: steps.check.outputs.exists == 'false'
         uses: docker/build-push-action@v6
         with:
-          context: .
-          file: Dockerfile.${{ matrix.image }}
+          context: resnet
+          file: resnet/Dockerfile.${{ matrix.image }}
           push: true
-          tags: ${{ env.TAGS }}
+          tags: ${{ env.HASH_TAG }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=min,scope=${{ matrix.image }}
+
+      # After a merge, main's ./resnet usually matches the PR's last build,
+      # so the build above is skipped. Point latest at the image either way.
+      - name: Tag as latest on main
+        if: github.ref == 'refs/heads/main'
+        run: docker buildx imagetools create --tag "${IMAGE}:latest" "${HASH_TAG}"

@@ -1,0 +1,13 @@
+# Build context is this directory. Only pyproject.toml, uv.lock and src/
+# are needed by the Dockerfiles.
+.venv
+.pytest_cache
+.ruff_cache
+**/__pycache__
+*.pyc
+tests
+Dockerfile.*
+.dockerignore
+# Local torch hub cache (weights are downloaded at runtime)
+src/torch_models/*
+!src/torch_models/.gitkeep

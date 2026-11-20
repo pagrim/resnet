@@ -1,30 +1,25 @@
 [project]
-name = "resnet"
+name = "resnet-tools"
 version = "0.1.0"
-description = "Resnet serving implementation"
+description = "Local tooling for the resnet project: Kubeflow job scripts and dev tools"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "fastapi[standard]>=0.138.0",
     "kubeflow>=0.5.0",
-    "requests>=2.34.2",
-    "torch>=2.12.1",
-    "torchvision>=0.27.1",
-    "tzlocal>=5.4.4",
+    "resnet",
 ]
 
 [dependency-groups]
 dev = [
     "pre-commit>=4.6.1",
-    "pytest>=9.1.1",
 ]
 
-[build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
+[tool.uv]
+# Not a package itself: just an environment for scripts/ and dev tools.
+package = false
+
+[tool.uv.sources]
+resnet = { path = "resnet", editable = true }
 
 [tool.ruff.lint]
 ignore = ["SIM115"] # Enable opening files without context manager
-
-[tool.pytest]
-testpaths = ["tests"]
