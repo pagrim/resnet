@@ -39,13 +39,14 @@ RUN groupadd --system --gid 1000 app \
 
 WORKDIR /app
 
-COPY --from=builder /app/.venv /app/.venv
-COPY --from=builder /app/src /app/src
+COPY --from=builder --chown=app:app /app/.venv /app/.venv
+COPY --from=builder --chown=app:app /app/src /app/src
 
 # train.py resolves these relative to the working directory: the dataset
 # cache, the saved model and the log file. Mount volumes here on k8s to keep
 # them after the pod exits.
-RUN mkdir -p data models training_logs && chown -R app:app /app
+RUN mkdir -p data models training_logs \
+    && chown app:app /app data models training_logs
 
 ENV PATH="/app/.venv/bin:${PATH}" \
     PYTHONUNBUFFERED=1 \
