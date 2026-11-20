@@ -31,8 +31,10 @@ jobs:
       - name: Tag with commit SHA
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/resnet-${{ matrix.image }}"
+          sha_tag="${image}:$(git rev-parse --short HEAD)"
           echo "IMAGE=${image}" >> "$GITHUB_ENV"
-          echo "TAGS=${image}:$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+          echo "SHA_TAG=${sha_tag}" >> "$GITHUB_ENV"
+          echo "TAGS=${sha_tag}" >> "$GITHUB_ENV"
 
       - name: Also tag as latest on main
         if: github.ref == 'refs/heads/main'
@@ -47,7 +49,18 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Check if image already exists
+        id: check
+        run: |
+          if docker buildx imagetools inspect "${SHA_TAG}" > /dev/null 2>&1; then
+            echo "${SHA_TAG} already exists, skipping build"
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build and push
+        if: steps.check.outputs.exists == 'false'
         uses: docker/build-push-action@v6
         with:
           context: .
