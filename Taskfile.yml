@@ -76,3 +76,8 @@ tasks:
    cmds:
      - minikube image load resnet-training:local
      - minikube image load resnet-inference:local
+
+  get-resnet-sha:
+   desc: Get the git sha which will be used to tag the resnet images based on current state
+   cmds:
+     - git rev-parse --short HEAD:resnet
