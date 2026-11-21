@@ -30,8 +30,9 @@ tasks:
     cmds:
       - uv run pre-commit install
 
-  test:
-    desc: Run tests for core code
+  test-resnet:
+    desc: Run tests for resnet code
+    dir: resnet
     cmds:
       - uv run pytest
 

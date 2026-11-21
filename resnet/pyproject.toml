@@ -9,6 +9,7 @@ dependencies = [
     "torch>=2.12.1",
     "torchvision>=0.27.1",
     "tzlocal>=5.4.4",
+    "boto3>=1.44.5",
 ]
 
 [dependency-groups]
