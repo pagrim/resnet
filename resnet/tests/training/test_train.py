@@ -4,7 +4,6 @@ import re
 from unittest.mock import patch
 
 import pytest
-
 from resnet.training.train import add_file_handler
 
 

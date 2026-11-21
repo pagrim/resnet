@@ -19,5 +19,5 @@ training_logs/*.log
 
 # Models
 models/
-src/torch_models
-!src/torch_models.gitignore
+resnet/src/torch_models/*
+!resnet/src/torch_models/.gitkeep

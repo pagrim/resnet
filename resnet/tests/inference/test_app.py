@@ -1,6 +1,5 @@
 from fastapi.testclient import TestClient
-
-from app import app
+from resnet.inference.app import app
 
 
 def test_predict(test_url):
