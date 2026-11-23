@@ -14,6 +14,7 @@ Usage:
 import argparse
 
 from kubeflow.trainer import CustomTrainer, KubernetesBackendConfig, TrainerClient
+
 from resnet.training.args import parse_args as parse_training_args
 
 NAMESPACE = "training"
@@ -25,14 +26,9 @@ def train_resnet(argv: list[str]):
     The SDK sends only this function's source to the pod, so imports must be
     inside it and the `resnet` package must already be in the image.
     """
-    from resnet.common.config import Dataset
-    from resnet.training.trainer import Trainer
-    from torchvision import models
+    from resnet.training.train import main
 
-    classes = ["cat", "dog", "frog"]
-    model = models.resnet18(weights=None)
-    trainer = Trainer(epochs=1, learning_rate=0.1, seed=0, batch_size=1)
-    trainer.save_model(model, classes, Dataset.CIFAR10, "model.pt")
+    main(argv)
 
 
 def parse_args(argv: list[str] | None = None) -> tuple[argparse.Namespace, list[str]]:
