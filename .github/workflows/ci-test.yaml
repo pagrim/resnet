@@ -1,0 +1,36 @@
+name: Test
+
+on:
+  pull_request:
+    paths:
+      - resnet/**
+      - .github/workflows/ci-test.yaml
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Run resnet tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: resnet/uv.lock
+          version: latest
+
+      - name: Sync dependencies
+        working-directory: resnet
+        run: uv sync --locked
+
+      - name: Run tests
+        working-directory: resnet
+        run: uv run pytest
