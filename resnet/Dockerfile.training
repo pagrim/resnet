@@ -59,4 +59,4 @@ USER app
 
 # Training flags go in CMD so a k8s Job can override them with `args:`.
 ENTRYPOINT ["python", "-m", "resnet.training.train"]
-CMD ["--trainer", "cifar", "--output-dir", "models"]
+CMD ["--trainer", "cifar"]
