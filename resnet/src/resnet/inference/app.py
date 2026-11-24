@@ -20,7 +20,10 @@ logging.basicConfig(
 async def lifespan(app: FastAPI):
     app.state.model, app.state.labels, dataset = load_model()
     app.state.transform = TRANSFORMS[dataset]()
-    logger.info("Started application, loaded model, labels & transformation")
+    logger.info(
+        "Started application, loaded model, labels & transformation for dataset %s",
+        dataset,
+    )
     yield
     app.state.model = None
     app.state.labels = None
