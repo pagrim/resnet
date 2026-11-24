@@ -25,6 +25,7 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: resnet/uv.lock
+          version: latest
 
       - name: Sync dependencies
         working-directory: resnet
