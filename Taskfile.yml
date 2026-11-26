@@ -64,18 +64,12 @@ tasks:
   fetch-training-logs:
    desc: Fetch training job logs. Usage JOB_ID=<job id> task fetch-training-logs
    cmds:
-     - uv run python scripts/fetch_training_logs.py {{ .JOB_ID }}
+     - kubectl -n training logs {{ .JOB_ID }}
 
   train-minimal:
     desc: Minmal local training run
     cmds:
       - uv run python -m resnet.training.train --epochs 2 --trainer cifar
-
-  minikube-load-images:
-   desc: Load images to minikube cluster
-   cmds:
-     - minikube image load resnet-training:local
-     - minikube image load resnet-inference:local
 
   get-resnet-sha:
    desc: Get the git sha which will be used to tag the resnet images based on current state
