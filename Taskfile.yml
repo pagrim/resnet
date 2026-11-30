@@ -64,7 +64,7 @@ tasks:
   fetch-training-logs:
    desc: Fetch training job logs. Usage JOB_ID=<job id> task fetch-training-logs
    cmds:
-     - kubectl -n training logs {{ .JOB_ID }}
+     - kubectl -n training logs jobset-name={{ .JOB_ID }}
 
   train-minimal:
     desc: Minmal local training run

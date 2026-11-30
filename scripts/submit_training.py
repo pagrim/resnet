@@ -14,7 +14,6 @@ Usage:
 import argparse
 
 from kubeflow.trainer import CustomTrainer, KubernetesBackendConfig, TrainerClient
-
 from resnet.training.args import parse_args as parse_training_args
 
 NAMESPACE = "training"
@@ -24,7 +23,10 @@ def train_resnet(argv: list[str]):
     """Runs training inside the TrainJob pod.
 
     The SDK sends only this function's source to the pod, so imports must be
-    inside it and the `resnet` package must already be in the image.
+    inside it and the resnet package must already be in the image.
+
+    The SDK writes the source through an unquoted bash heredoc, so this
+    function must not contain backticks or dollar signs: bash would expand them.
     """
     from resnet.training.train import main
 
@@ -53,11 +55,6 @@ def parse_args(argv: list[str] | None = None) -> tuple[argparse.Namespace, list[
     parser.add_argument(
         "--memory", type=str, help="Override the runtime's memory request"
     )
-    parser.add_argument(
-        "--no-follow",
-        action="store_true",
-        help="Submit the job and exit without streaming its logs",
-    )
     submit_args, training_argv = parser.parse_known_args(argv)
 
     # Fail here on bad training flags instead of in the pod.
@@ -81,12 +78,6 @@ def main():
         ),
     )
     print(f"Submitted TrainJob: {job_name}")
-
-    if args.no_follow:
-        return
-
-    for line in client.get_job_logs(job_name, follow=True):
-        print(line, end="" if line.endswith("\n") else "\n")
 
 
 if __name__ == "__main__":
