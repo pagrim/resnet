@@ -23,7 +23,10 @@ def train_resnet(argv: list[str]):
     """Runs training inside the TrainJob pod.
 
     The SDK sends only this function's source to the pod, so imports must be
-    inside it and the `resnet` package must already be in the image.
+    inside it and the resnet package must already be in the image.
+
+    The SDK writes the source through an unquoted bash heredoc, so this
+    function must not contain backticks or dollar signs: bash would expand them.
     """
     from resnet.training.train import main
 

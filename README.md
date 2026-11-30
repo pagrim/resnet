@@ -147,8 +147,6 @@ task submit-training -- --help
 
 For the training flags, see [Training flags](#training-flags).
 
-The script prints the TrainJob name and then streams the job's logs unless you pass `--no-follow`.
-
 ### Fetching logs
 
 ```sh
